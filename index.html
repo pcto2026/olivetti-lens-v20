@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Olivetti Auditor v5 - Deep Analysis</title>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: white; }
+        
+        video, canvas#capture { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 1; }
+        canvas#capture { z-index: 2; display: none; }
+
+        #scan-line {
+            position: fixed; width: 100%; height: 2px; background: rgba(0, 255, 255, 0.5);
+            box-shadow: 0 0 20px #0ff; top: 0; left: 0; display: none; 
+            animation: scanFull 3s ease-in-out infinite; z-index: 15;
+        }
+
+        /* Marker Dinamici */
+        .marker { position: absolute; z-index: 100; display: none; transform: translate(-50%, -50%); }
+        .dot { 
+            width: 22px; height: 22px; background: white; border-radius: 50%; 
+            cursor: pointer; box-shadow: 0 0 25px rgba(255,255,255,1);
+            border: 3px solid rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;
+        }
+        .dot::after { content: '!'; color: black; font-weight: 900; font-size: 14px; }
+
+        .info-card { 
+            position: absolute; background: rgba(10,10,10,0.98); border-left: 4px solid #fff;
+            padding: 15px; width: 240px; font-size: 11px; line-height: 1.5;
+            bottom: 40px; left: 20px; display: none; backdrop-filter: blur(20px); border-radius: 0 12px 12px 0;
+            box-shadow: 10px 10px 30px rgba(0,0,0,0.5);
+        }
+        .ref-img {
+            width: 100%; height: 110px; background-size: cover; background-position: center;
+            margin-top: 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2);
+            background-color: #222;
+        }
+
+        /* Pannello Analisi (25%) */
+        .ui-panel {
+            position: absolute; bottom: 0; left: 0; right: 0; height: 26%;
+            background: rgba(15, 15, 15, 0.8); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+            border-top: 1px solid rgba(255,255,255,0.1); z-index: 20; padding: 15px 25px; box-sizing: border-box;
+        }
+
+        .grid-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        .stat-row { margin-bottom: 6px; }
+        .stat-label { display: flex; justify-content: space-between; font-size: 7px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; color: #888; }
+        .bar-track { width: 100%; height: 2px; background: rgba(255,255,255,0.05); }
+        .bar-fill { height: 100%; width: 0%; transition: width 2s cubic-bezier(0.1, 0.5, 0.1, 1); background: #fff; }
+
+        .btn-action { 
+            width: 100%; padding: 14px; border: 1px solid white; background: none; 
+            color: white; font-size: 10px; font-weight: 800; letter-spacing: 2px; 
+            cursor: pointer; text-transform: uppercase; margin-top: 12px; border-radius: 4px;
+        }
+        #btn-reset { display: none; background: white; color: black; }
+
+        @keyframes scanFull { from { top: 0; } to { top: 74%; } }
+    </style>
+</head>
+<body>
+    <video id="v" autoplay playsinline muted></video>
+    <canvas id="capture"></canvas>
+    <canvas id="proc" style="display:none;"></canvas>
+    <div id="scan-line"></div>
+
+    <div id="m-light" class="marker">
+        <div class="dot" onclick="toggleM('m-light')"></div>
+        <div class="info-card">
+            <b>CATTIVA ILLUMINAZIONE</b><br>La carenza di luce naturale degrada la dignità umana. Olivetti voleva fabbriche di vetro per non separare l'uomo dal mondo.
+            <div class="ref-img" style="background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Ivrea_-_Officine_ICO_-_vetrata.jpg/400px-Ivrea_-_Officine_ICO_-_vetrata.jpg');"></div>
+        </div>
+    </div>
+
+    <div id="m-bio" class="marker">
+        <div class="dot" onclick="toggleM('m-bio')"></div>
+        <div class="info-card">
+            <b>DEPRIVAZIONE BIOLOGICA</b><br>L'assenza di elementi organici rompe il legame vitale. Integrare piante per stimolare la creatività e la salute.
+            <div class="ref-img" style="background-image: url('https://images.unsplash.com/photo-1520412099551-62b6bafeb5bb?w=400');"></div>
+        </div>
+    </div>
+
+    <div id="m-cult" class="marker">
+        <div class="dot" onclick="toggleM('m-cult')"></div>
+        <div class="info-card">
+            <b>SILENZIO CULTURALE</b><br>Lo spazio non nutre la mente. Adriano Olivetti portò biblioteche e concerti in fabbrica: la cultura è libertà.
+            <div class="ref-img" style="background-image: url('https://www.archiviostoricolivetti.it/wp-content/uploads/2021/03/Biblioteca-Olivetti.jpg');"></div>
+        </div>
+    </div>
+
+    <div id="m-soc" class="marker">
+        <div class="dot" onclick="toggleM('m-soc')"></div>
+        <div class="info-card">
+            <b>ISOLAMENTO SOCIALE</b><br>Layout troppo rigido. Servono spazi di "comunità" per lo scambio di idee e la solidarietà umana.
+            <div class="ref-img" style="background-image: url('https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=400');"></div>
+        </div>
+    </div>
+
+    <div class="ui-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-size: 11px; font-weight: 900; letter-spacing: 2px;">OLIVETTI AUDITOR <span style="color:#0ff">v5</span></div>
+            <div id="score-text" style="font-size: 11px; font-weight: 900;">ATTESA DATI...</div>
+        </div>
+        
+        <div class="grid-stats">
+            <div class="stat-group">
+                <div class="stat-row">
+                    <div class="stat-label"><span>Luce/Dignità</span><span id="txt1">0%</span></div>
+                    <div class="bar-track"><div id="b1" class="bar-fill"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>Integrazione Bio</span><span id="txt2">0%</span></div>
+                    <div class="bar-track"><div id="b2" class="bar-fill"></div></div>
+                </div>
+            </div>
+            <div class="stat-group">
+                <div class="stat-row">
+                    <div class="stat-label"><span>Indice Cultura</span><span id="txt3">0%</span></div>
+                    <div class="bar-track"><div id="b3" class="bar-fill" style="background:#0ff"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>Fattore Comunità</span><span id="txt4">0%</span></div>
+                    <div class="bar-track"><div id="b4" class="bar-fill" style="background:#0ff"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <button id="btn-scan" class="btn-action" onclick="runDeepScan()">Analisi Deep System</button>
+        <button id="btn-reset" class="btn-action" onclick="reset()">Nuova Analisi Peritale</button>
+    </div>
+
+    <script>
+        const v = document.getElementById('v');
+        const cap = document.getElementById('capture');
+        const proc = document.getElementById('proc');
+
+        async function init() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                v.srcObject = stream;
+            } catch (err) { alert("Errore: " + err); }
+        }
+
+        function runDeepScan() {
+            document.getElementById('scan-line').style.display = 'block';
+            document.getElementById('btn-scan').innerText = "CALCOLO MATRICE PROBABILISTICA...";
+            
+            setTimeout(() => {
+                const ctx = proc.getContext('2d');
+                proc.width = 120; proc.height = 120;
+                ctx.drawImage(v, 0, 0, 120, 120);
+                const data = ctx.getImageData(0,0,120,120).data;
+
+                let light=0, green=0, complexity=0, spatialVar=0;
+
+                for(let i=0; i<data.length; i+=4) {
+                    let r=data[i], g=data[i+1], b=data[i+2];
+                    let lum = (r+g+b)/3;
+                    light += lum;
+                    if(g > r+12 && g > b+12) green++; 
+                    if(i>4 && Math.abs(lum - (data[i-4]+data[i-3]+data[i-2])/3) > 35) complexity++;
+                }
+
+                // Logica Olivettiana Avanzata
+                const sLight = Math.min((light/data.length)*1.8, 100);
+                const sGreen = Math.min((green/3000)*100, 100);
+                const sCult = Math.min(complexity/22, 100); // Frequenza alta = libri/strumenti
+                const sSoc = Math.max(100 - (complexity/30), 20); // Spazio pulito ma non vuoto = socialità
+
+                const total = Math.round((sLight + sGreen + sCult + sSoc) / 4);
+
+                cap.width = v.videoWidth; cap.height = v.videoHeight;
+                cap.getContext('2d').drawImage(v, 0, 0);
+                cap.style.display = 'block'; v.pause();
+                document.getElementById('scan-line').style.display = 'none';
+
+                document.getElementById('score-text').innerText = total + "% IDONEITÀ";
+                uB('b1', 'txt1', sLight); uB('b2', 'txt2', sGreen); uB('b3', 'txt3', sCult); uB('b4', 'txt4', sSoc);
+
+                // Posizionamento Peritale dei Marker
+                if(sLight < 50) showM('m-light', 20, 30);
+                if(sGreen < 25) showM('m-bio', 60, 20);
+                if(sCult < 40) showM('m-cult', 35, 75);
+                if(sSoc < 40) showM('m-soc', 70, 60);
+
+                document.getElementById('btn-scan').style.display = 'none';
+                document.getElementById('btn-reset').style.display = 'block';
+            }, 3000);
+        }
+
+        function uB(b, t, v) { 
+            document.getElementById(b).style.width = v + "%"; 
+            document.getElementById(t).innerText = Math.round(v) + "%"; 
+        }
+
+        function showM(id, t, l) {
+            const el = document.getElementById(id);
+            el.style.top = t + "%"; el.style.left = l + "%";
+            el.style.display = 'block';
+        }
+
+        function toggleM(id) {
+            const allCards = document.querySelectorAll('.info-card');
+            const targetCard = document.getElementById(id).querySelector('.info-card');
+            const isVisible = targetCard.style.display === 'block';
+            allCards.forEach(c => c.style.display = 'none');
+            targetCard.style.display = isVisible ? 'none' : 'block';
+        }
+
+        function reset() {
+            cap.style.display = 'none'; v.play();
+            document.querySelectorAll('.marker').forEach(m => m.style.display = 'none');
+            document.querySelectorAll('.info-card').forEach(c => c.style.display = 'none');
+            document.getElementById('btn-scan').style.display = 'block';
+            document.getElementById('btn-scan').innerText = "Analisi Deep System";
+            document.getElementById('btn-reset').style.display = 'none';
+            document.getElementById('score-text').innerText = "ATTESA DATI...";
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
